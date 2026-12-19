@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%2352b47a'/><text x='32' y='46' text-anchor='middle' font-family='Inter,Helvetica,Arial,sans-serif' font-size='44' font-weight='700' fill='%23fff'>e</text></svg>">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lower my monthly payment: concept prototype for ESTO</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -212,7 +213,9 @@ const BASE=[
  {id:'jaan',name:'Jaan',note:'1 interest-free plan',offerRate:14.15,contracts:[
   {id:'HP-7302',type:'Hire purchase',balance:1800,apr:0,fee:0,term:10,orig:12}],overdueSince:null},
  {id:'olga',name:'Olga',note:'overdue',offerRate:null,contracts:[
-  {id:'SL-5521',type:'Small loan',balance:1900,apr:14.15,fee:FEE,term:20,orig:24}],overdueSince:new Date(2026,11,15)}
+  {id:'SL-5521',type:'Small loan',balance:1900,apr:14.15,fee:FEE,term:20,orig:24}],overdueSince:new Date(2026,11,15)},
+ {id:'liis',name:'Liis',note:'2 late payments',offerRate:14.15,recovered:true,lateCount:2,contracts:[
+  {id:'SL-6034',type:'Small loan',balance:2400,apr:14.15,fee:FEE,term:22,orig:30}],overdueSince:null}
 ];
 let P,cur='marta',shown=new Set(),stats={shown:0,click:0,done:0},ui={},cs=null;
 function fresh(){P=JSON.parse(JSON.stringify(BASE),(k,v)=>(k==='overdueSince'&&v)?new Date(v):v);
@@ -236,9 +239,11 @@ function state(p){const t=today();
 function entryOf(p,st){
  if(p.result)return{id:'result'};
  if(st.k==='late')return{id:'specialist',why:'Your payment is overdue. A specialist can look at your situation and propose a lower payment.'};
+ if(ui.dismissed)return{id:'link'};
+ if(p.recovered)return{id:'recovered',why:(p.lateCount>1?'Your last '+p.lateCount+' payments were late.':'Your last payment was late.')+' A longer term can make the monthly amount easier to keep up with.'};
  const el=eligible(p).filter(c=>c.apr>0);
- if(el.length>=2&&!ui.dismissed)return{id:'combine',n:el.length,why:'You have '+el.length+' loans with ESTO. Each has its own interest and a monthly fee of '+eur(FEE)+'.'};
- return{id:'link'};}
+ if(el.length>=2)return{id:'combine',n:el.length,why:'You have '+el.length+' loans with ESTO. Each has its own interest and a monthly fee of '+eur(FEE)+'.'};
+ return{id:'single',why:'You have one '+(p.contracts[0].apr===0?'interest-free plan':'loan')+' with ESTO. A longer term lowers the monthly amount.'};}
 function renderPersonas(){
  $('personas').innerHTML=P.map(p=>'<button class="chip'+(p.id===cur?' on':'')+'" data-id="'+p.id+'">'+p.name+'<small>'+p.note+'</small></button>').join('');
  $('personas').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.id;ui={};cs=null;$('flow').classList.remove('on');render();});}
@@ -253,7 +258,10 @@ function entryHTML(p,e){
  if(e.id==='result')return '<div class="sec"><div class="ok"><i class="ti ti-circle-check"></i><span>'+esc(p.result)+'</span></div></div>';
  if(e.id==='link')return '<button class="lrow" data-act="open" data-src="link"><span class="lic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.8 21H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M16 3v4M8 3v4M4 11h10"/><circle cx="18" cy="18" r="4"/><path d="M18 16.5V18l.5.5"/></svg></span><span class="ltx"><span class="lt1">Is your monthly payment too high?</span><span class="lt2">Spread it over a longer term</span></span><svg class="lch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>';
  const why='<button class="tl" data-act="why">Why am I seeing this?</button>'+(ui.why?'<div class="whybox">'+esc(e.why)+' We only use your contracts with ESTO.</div>':'');
- if(e.id==='combine')return '<div class="sec"><p class="eh">One loan instead of '+e.n+'</p><p class="et">Combine your ESTO loans into one payment with one monthly fee. Choose a longer term to pay less each month.</p><div class="row"><button class="btn g" data-act="open" data-src="tip">Lower my payment</button><button class="btn s" data-act="dismiss">Not now</button></div><div style="margin-top:12px">'+why+'</div></div>';
+ const two=(src)=>'<div class="row"><button class="btn g" data-act="open" data-src="'+src+'">Lower my payment</button><button class="btn s" data-act="dismiss">Not now</button></div><div style="margin-top:12px">'+why+'</div></div>';
+ if(e.id==='recovered')return '<div class="sec"><p class="eh">Is the monthly payment hard to keep up with?</p><p class="et">We noticed '+(p.lateCount>1?'your last '+p.lateCount+' payments were':'your last payment was')+' late. Spread your loan over a longer term and pay less each month. You see the full cost before you decide.</p>'+two('tip');
+ if(e.id==='single')return '<div class="sec"><p class="eh">Is your monthly payment too high?</p><p class="et">Spread what you owe over a longer term and pay less each month. You see the full cost before you decide.</p>'+two('tip');
+ if(e.id==='combine')return '<div class="sec"><p class="eh">One loan instead of '+e.n+'</p><p class="et">Combine your ESTO loans into one, with one monthly fee. It can lower your monthly installment.</p><div class="row"><button class="btn g" data-act="open" data-src="tip">Lower my payment</button><button class="btn s" data-act="dismiss">Not now</button></div><div style="margin-top:12px">'+why+'</div></div>';
  if(p.request)return '<div class="sec"><p class="eh">Request sent to a specialist</p><p class="et">A specialist from the debt team will contact you with a proposal. This is what they receive:</p><div class="code">'+esc(JSON.stringify(p.request,null,2))+'</div></div>';
  const c=p.contracts[0];
  return '<div class="sec"><p class="eh">Can\'t pay the full amount right now?</p><p class="et">We can lower your payment, for example by spreading it over a longer term. Tell us what you can manage and a specialist will send you a proposal.</p>'+
@@ -269,7 +277,7 @@ function render(){
  let lab,big,sub,btn='<button class="btn k" data-act="pay">Pay now</button>',extra='';
  if(st.k==='normal'){lab='Next payment';big=eur(sum);sub='Due on 15 January, in '+st.days+(st.days===1?' day':' days');}
  if(st.k==='window'){lab='Next payment';big=eur(sum);sub='Due on 15 January. Bank transfers take 1–2 working days, so pay today.';}
- if(st.k==='paid'){lab='January payment';big='<span class="green">Received</span>';sub='Next payment on 15 February';btn='';}
+ if(st.k==='paid'){lab=p.paidDec?'December payment':'January payment';big='<span class="green">Received</span>';sub='Next payment on 15 '+(p.paidDec?'January':'February');btn='';}
  if(st.k==='late'){const left=Math.max(0,45-st.days);lab='<span class="red">Payment overdue</span>';big=eur(sum);sub='Since 15 '+(st.fresh?'January':'December')+', '+st.days+(st.days===1?' day':' days');
   extra='<div class="bar"><div style="width:'+Math.min(100,st.days/45*100)+'%"></div></div><div class="mut" style="font-size:14px">'+(left>0?'In '+left+' days ESTO must report the debt to the payment default register.':'The debt has been reported to the payment default register.')+'</div>';}
  const e=entryOf(p,st);
@@ -288,7 +296,7 @@ function save(){const a=$('afford'),t=$('reqText');if(a)ui.afford=a.value;if(t)u
 function act(a,e,src){const p=person();
  if(a==='why'){save();ui.why=!ui.why;if(ui.why)track('why_opened',{entry:e.id});render();return;}
  if(a==='dismiss'){track('entry_dismissed',{entry:e.id});ui.dismissed=true;render();return;}
- if(a==='pay'){track('payment_clicked',{amount:Math.round(total(p)*100)/100});p.paid=true;p.overdueSince=null;ui={};render();return;}
+ if(a==='pay'){const st0=state(p),wasLate=st0.k==='late';p.paidDec=wasLate&&!st0.fresh;track('payment_clicked',{amount:Math.round(total(p)*100)/100,overdue:wasLate});p.paid=true;p.overdueSince=null;if(wasLate){p.recovered=true;p.lateCount=(p.lateCount||0)+1;}ui={};render();return;}
  if(a==='open'){track('entry_clicked',{entry:e.id,source:src});openFlow();return;}
  if(a==='sendReq'){save();const err=$('reqErr'),af=parseFloat(String(ui.afford||'').replace(',','.')),c=p.contracts[0];
   if(!ui.reason){err.textContent='Choose what happened first.';return;}
