@@ -4,6 +4,6 @@ A clickable prototype made for the ESTO Product Builder test assignment. It is n
 
 Open `index.html` in a browser, or use the GitHub Pages link of this repository.
 
-- Switch between the four demo customers in the bar at the top.
+- Switch between the five demo customers in the bar at the top.
 - Move the "Today" slider to see the payment window and the overdue state.
 - Add `#log` to the address to show the event log that the product would track.
