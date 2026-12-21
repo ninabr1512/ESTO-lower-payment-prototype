@@ -425,7 +425,8 @@ function entryOf(p,st){
  if(p.recovered)return{id:'recovered',why:(p.lateCount>1?'Your last '+p.lateCount+' payments were late.':'Your last payment was late.')+' A longer term can make the monthly amount easier to keep up with.'};
  const el=eligible(p).filter(c=>c.apr>0);
  if(el.length>=2)return{id:'combine',n:el.length,why:'You have '+el.length+' loans with ESTO. Each has its own interest and a monthly fee of '+eur(FEE)+'.'};
- return{id:'single',why:'You have one '+(p.contracts[0].apr===0?'interest-free plan':'loan')+' with ESTO. A longer term lowers the monthly amount.'};}
+ if(!el.length&&eligible(p).some(c=>c.apr===0))return{id:'link'};
+ return{id:'single',why:'You have one loan with ESTO. A longer term lowers the monthly amount.'};}
 function renderPersonas(){
  $('personas').innerHTML=P.map(p=>'<button class="chip'+(p.id===cur?' on':'')+'" data-id="'+p.id+'">'+p.name+'<small>'+p.note+'</small></button>').join('');
  $('personas').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=b.dataset.id;ui={};cs=null;$('flow').classList.remove('on');render();});}
@@ -577,7 +578,7 @@ fresh();render();
 const PERSONA_INFO={
  marta:{tag:'2 loans, same rate',sit:'Two small loans at 14.15%, €2,000 and €1,000. Two monthly fees, two contracts to keep track of.',see:'An offer to combine both loans into one, at the same rate.'},
  kristi:{tag:'Different rates',sit:'Two small loans at 14.15% and 22.9%.',see:'An offer to combine the two loans with a recalculated rate.'},
- jaan:{tag:'Interest-free plan',sit:'One interest-free hire purchase plan of €1,800 with 10 months left. The monthly amount feels high.',see:'An offer of a longer term, with a note that the new loan has interest.'},
+ jaan:{tag:'Interest-free plan',sit:'One interest-free hire purchase plan of €1,800 with 10 months left. The monthly amount feels high.',see:'No tip, only a quiet link on the payment card. When he opens it himself, he sees a longer term and a note that the new loan has interest.'},
  olga:{tag:'Payment overdue',sit:'A small loan, not paid since 15 December. Money is tight this month.',see:'A form to agree an affordable payment with a specialist. After paying, an offer to lower the payment.'},
  liis:{tag:'2 late payments',sit:'Travels a lot and her income changes from month to month. Her last 2 payments were late, nothing is owed now.',see:'A note about the late payments and an offer of a longer term.'}
 };
